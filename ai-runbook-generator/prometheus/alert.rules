@@ -1,0 +1,67 @@
+# Alerting rules for FastAPI monitoring demo
+# These rules demonstrate golden signals monitoring
+
+# High Error Rate Alert
+# Fires when error rate exceeds 10% over 2 minutes
+ALERT HighErrorRate
+  IF (
+    rate(http_requests_total{status=~"5.."}[2m]) /
+    rate(http_requests_total[2m])
+  ) > 0.10
+  FOR 2m
+  LABELS {
+    severity = "warning",
+    service = "fastapi-app"
+  }
+  ANNOTATIONS {
+    summary = "High error rate detected",
+    description = "Error rate is {{ $value | humanizePercentage }} (threshold: 10%)",
+    runbook_url = "https://github.com/your-repo/runbooks#high-error-rate"
+  }
+
+# High Latency P95 Alert
+# Fires when P95 latency exceeds 500ms over 2 minutes
+ALERT HighLatencyP95
+  IF (
+    histogram_quantile(0.95, rate(http_request_duration_seconds_bucket[2m]))
+  ) > 0.5
+  FOR 2m
+  LABELS {
+    severity = "warning",
+    service = "fastapi-app"
+  }
+  ANNOTATIONS {
+    summary = "High P95 latency detected",
+    description = "P95 latency is {{ $value | humanizeDuration }} (threshold: 500ms)",
+    runbook_url = "https://github.com/your-repo/runbooks#high-latency"
+  }
+
+# Service Down Alert
+# Fires when the service is not responding
+ALERT ServiceDown
+  IF up{job="fastapi-app"} == 0
+  FOR 1m
+  LABELS {
+    severity = "critical",
+    service = "fastapi-app"
+  }
+  ANNOTATIONS {
+    summary = "FastAPI service is down",
+    description = "Service has been down for more than 1 minute",
+    runbook_url = "https://github.com/your-repo/runbooks#service-down"
+  }
+
+# High Request Volume Alert
+# Fires when request rate exceeds 100 req/sec over 1 minute
+ALERT HighRequestVolume
+  IF rate(http_requests_total[1m]) > 100
+  FOR 1m
+  LABELS {
+    severity = "info",
+    service = "fastapi-app"
+  }
+  ANNOTATIONS {
+    summary = "High request volume detected",
+    description = "Request rate is {{ $value | humanize }} req/sec (threshold: 100)",
+    runbook_url = "https://github.com/your-repo/runbooks#high-volume"
+  }
